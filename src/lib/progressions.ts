@@ -2130,6 +2130,34 @@ export const PROGRESSION_PATHS: ProgressionPath[] = [
       },
     ],
   },
+  {
+    // Reel DUoSpOtiRuS: the same lat/thoracic test, on the floor and then over
+    // a roller, which asks the upper back for more extension.
+    id: "feet-on-wall-overhead-reach",
+    goal: "Feet-on-Wall Overhead Reach over Foam Roller",
+    family: "mobility",
+    blurb:
+      "Overhead range with the low back pinned, first from the floor and then extending the upper back over a roller.",
+    steps: [
+      {
+        name: "Feet-on-Wall Overhead Plate Reach",
+        aka: [
+          "Feet-on-Wall Overhead Reach",
+          "Feet-Up Lat Test",
+          "Supine Overhead Plate Reach",
+          "Feet on Wall Lat Stretch",
+        ],
+        how: "On your back, feet flat on a wall or box above the knees so the low back stays down. Take a light plate from over the chest back behind the head, arms straight and ribs down, and hold at the bottom for a few breaths. 2–3 × 5.",
+        when: "The plate reaches the floor behind your head with straight arms and the low back still flat.",
+        weeks: "2–4 weeks",
+      },
+      {
+        name: "Feet-on-Wall Overhead Reach over Foam Roller",
+        aka: ["Foam Roller Overhead Plate Reach", "Feet-on-Wall Thoracic Extension"],
+        how: "Same setup with a foam roller across the mid-back at the bottom of the shoulder blades. Lower the plate over the roller toward the floor, letting the upper back extend around it while the pelvis stays tucked. 2–3 × 5, a few breaths at the bottom.",
+      },
+    ],
+  },
 ];
 
 // The goal a movement starts on when it sits on several paths and the general
