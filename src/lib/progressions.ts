@@ -1681,6 +1681,34 @@ export const PROGRESSION_PATHS: ProgressionPath[] = [
     ],
   },
   {
+    id: "single-leg-rdl",
+    goal: "Barbell Single-Leg RDL",
+    family: "strength",
+    blurb:
+      "The hinge on one leg: a wall to learn how far back to sit, then your own balance, then a bar heavy enough to load it.",
+    steps: [
+      {
+        name: "Wall Single-Leg RDL",
+        aka: ["Kettlebell Wall Single-Leg RDL", "Single-Leg RDL to Wall"],
+        how: "Back to a wall about a foot away, bell in the hand opposite the standing leg. Reach the hips back until the glutes touch the wall, back flat, then stand tall. 3 × 8–10 per side.",
+        when: "3 × 10 per side with square hips and the free foot never touching down.",
+        target: reps(3, 10),
+        weeks: "2–4 weeks",
+      },
+      {
+        name: "Single-Leg RDL",
+        aka: ["Kettlebell Single-Leg RDL", "Single-Leg Romanian Deadlift", "Single-Leg Deadlift"],
+        how: "No wall now: the free leg stays straight and goes back as the chest goes down, one line from heel to head, hips level. Bell in the opposite hand. 3 × 8 per side.",
+        when: "3 × 8 per side with a bell about a quarter of your bodyweight, no hop or touch-down.",
+        weeks: "3–6 weeks",
+      },
+      {
+        name: "Barbell Single-Leg RDL",
+        how: "Bar in both hands, standing knee soft. The wider load makes the hips want to open, so keep both hip bones pointing at the floor. Load it up from here. 3 × 5–8 per side.",
+      },
+    ],
+  },
+  {
     id: "hip-thrust",
     goal: "Barbell Hip Thrust",
     family: "strength",

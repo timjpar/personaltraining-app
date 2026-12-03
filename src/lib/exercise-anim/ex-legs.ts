@@ -481,6 +481,37 @@ const wallSingleLegRdl: Spec = {
   },
 };
 
+// Kettlebell single-leg RDL, free-standing: the step between the wall
+// version (the wall says how far back to sit and catches a wobble) and the
+// barbell one. Standing on the far leg with the bell in the near hand, the
+// side away from the standing leg, the trunk and a straight free leg tip as
+// one about the standing hip, back flat, until the trunk is nearly level. The
+// standing knee keeps a soft bend and the bell hangs straight under the
+// shoulder.
+const singleLegRdl: Spec = {
+  name: "Single-Leg RDL",
+  aka: ["Single Leg RDL", "Single-Leg Romanian Deadlift", "Kettlebell Single-Leg RDL", "Single-Leg Deadlift", "Kettlebell Single-Leg Deadlift"],
+  mode: "alternate",
+  seconds: 3.8,
+  hands: { N: "fist", F: "hand" },
+  primary: ["hamstrings", "glutes"],
+  secondary: ["abductors", "lower_back", "forearms"],
+  still: 0.8,
+  props: [{ id: "kb", draw: kettlebell(), layer: "front" }],
+  motion: (p) => {
+    const torso = lerp(-4, -78, p);
+    let pose = stand(lerp(-94.4, -89, p), { torso, pelvis: torso * 0.95, head: torso * 0.75 }, { hipX: lerp(0, -14, p) });
+    // The free leg leads a little, so the foot is clear of the floor the
+    // whole way, and ends in line with the trunk, toes pointing down.
+    const thigh = kf(p, [[0, 4], [0.45, -50], [1, torso - 2]]);
+    const shin = kf(p, [[0, -38], [0.45, -56], [1, torso - 4]]);
+    pose = { ...pose, legN: limb(thigh, shin, kf(p, [[0, -26], [1, torso - 4]])) };
+    // Near hand on the bell, far arm hanging loose beside it.
+    pose = { ...pose, armN: limb(0), armF: limb(4, 8, 8) };
+    return { pose, props: { kb: at(grips(pose).N) } };
+  },
+};
+
 const goodMorning: Spec = {
   name: "Good Morning",
   mode: "alternate",
@@ -1592,6 +1623,7 @@ export const LEGS: Spec[] = [
   rdl({ name: "Dumbbell Romanian Deadlift", load: "dumbbells", primary: ["hamstrings", "glutes"], secondary: ["lower_back", "forearms"] }),
   barbellSingleLegRdl,
   wallSingleLegRdl,
+  singleLegRdl,
   goodMorning,
   seatedGoodMorning,
   swing({ name: "Kettlebell Swing", top: 88 }),

@@ -5,7 +5,8 @@
 // (board-suggest.ts) as buttons that add it there, and its grip drags it into
 // any workout on the board, at the spot it's dropped — the same as dragging an
 // exercise across from another workout. Either way it's an edit like any
-// other, waiting for Save and undone with Ctrl+Z.
+// other, waiting for Save and undone with Ctrl+Z. The same grip drags it along
+// the shelf to put the shelf in another order.
 //
 // What's on the shelf is saved to the coach's account as it changes, so it's
 // there to come back to on any device. It's their own scratch list, not part
@@ -86,7 +87,8 @@ export function BoardShelf({
         <p className="w-full text-xs text-ink-soft sm:w-auto sm:flex-1">
           Exercises to fit into the week, saved to your account so they’re here when you come
           back. Drag one into a workout, or tap a suggestion, to move it there; drag an exercise
-          out of a workout and drop it here to set it aside.
+          out of a workout and drop it here to set it aside. Drag one along the shelf to put
+          them in your own order.
         </p>
         <span
           role="status"

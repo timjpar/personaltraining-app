@@ -7,7 +7,8 @@
 //   section, then a place in it — unless that card is a logged session;
 // - a whole workout, which in Columns lands between two columns and in Week
 //   lands on a day;
-// - an exercise off the shelf (BoardShelf), which lands as a dragged one does.
+// - an exercise off the shelf (BoardShelf), which lands as a dragged one does,
+//   or back on the shelf at another place in its order.
 //
 // The pointer handling is usePointerDrag's. Unlike the single-workout drags,
 // this reads x as well as y, because the workouts sit side by side, and it
@@ -21,6 +22,7 @@
 //   data-board-column=<key>    a column, in Columns
 //   data-board-day=<0-6|none>  a day, in Week, and data-board-day-list its list
 //   data-board-shelf-drop      the exercise shelf, where an exercise can be put back
+//   data-board-shelf=<name>    one card on it
 import { mid, usePointerDrag, type Hit } from "@/components/usePointerDrag";
 import { SECTION_ORDER, type ExerciseSection } from "@/lib/constants";
 
@@ -38,8 +40,10 @@ export type BoardTarget =
   | { kind: "column"; index: number }
   // A day of the week; null is the library's "No day" tray.
   | { kind: "day"; day: number | null }
-  // The exercise shelf (BoardShelf), for an exercise taken out of a workout.
-  | { kind: "shelf" };
+  // The exercise shelf (BoardShelf): before `index` among its cards, counted
+  // with the dragged one out. An exercise out of a workout, or a shelf card
+  // moved along it.
+  | { kind: "shelf"; index: number };
 
 // Half the gap between rows (gap-1.5) and between columns (gap-3), so the line
 // sits in the middle of the gap.
@@ -111,6 +115,46 @@ function overShelf(x: number, y: number): DOMRect | null {
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? r : null;
 }
 
+// A place among the shelf's cards. They sit in a grid of rows, each card as
+// tall as its own content, so a row is the cards that share a top. The row is
+// the one the pointer is level with, else the nearest; the place in it is by
+// the cards' middles, and the line runs down the gap beside it.
+function hitShelf(shelf: DOMRect, skip: string | null, x: number, y: number): Hit<BoardTarget> {
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-board-shelf]")]
+    .filter((el) => el.dataset.boardShelf !== skip)
+    .map((el) => el.getBoundingClientRect());
+  if (cards.length === 0) {
+    return {
+      target: { kind: "shelf", index: 0 },
+      line: { top: shelf.bottom - 10, left: shelf.left + 16, width: shelf.width - 32 },
+    };
+  }
+  const rows: DOMRect[][] = [];
+  for (const r of cards) {
+    const row = rows.find((row) => Math.abs(row[0].top - r.top) < 4);
+    if (row) row.push(r);
+    else rows.push([r]);
+  }
+  let pick = 0;
+  let pickDist = Infinity;
+  rows.forEach((row, i) => {
+    const top = row[0].top;
+    const bottom = Math.max(...row.map((r) => r.bottom));
+    const dist = y < top ? top - y : y > bottom ? y - bottom : 0;
+    if (dist < pickDist) [pick, pickDist] = [i, dist];
+  });
+  const row = rows[pick];
+  const before = rows.slice(0, pick).reduce((n, r) => n + r.length, 0);
+  const at = row.filter((r) => (r.left + r.right) / 2 < x).length;
+  const left = at < row.length ? row[at].left - COLUMN_GAP : row[at - 1].right + COLUMN_GAP;
+  const top = row[0].top;
+  const bottom = Math.max(...row.map((r) => r.bottom));
+  return {
+    target: { kind: "shelf", index: before + at },
+    line: { top, left, width: 0, height: bottom - top },
+  };
+}
+
 function hitColumn(subject: { key: string }, x: number): Hit<BoardTarget> | null {
   const all = [...document.querySelectorAll<HTMLElement>("[data-board-column]")];
   if (all.length === 0) return null;
@@ -160,16 +204,12 @@ export function useBoardDrag(
     (subject, y, x) => {
       const shelf = overShelf(x, y);
       if (subject.kind === "exercise") {
-        if (shelf) {
-          return {
-            target: { kind: "shelf" },
-            line: { top: shelf.bottom - 10, left: shelf.left + 16, width: shelf.width - 32 },
-          };
-        }
-        return hitExercise(subject, x, y);
+        return shelf ? hitShelf(shelf, null, x, y) : hitExercise(subject, x, y);
       }
-      // Back over the shelf it came from is no move at all.
-      if (subject.kind === "shelf") return shelf ? null : hitExercise({ id: "" }, x, y);
+      // Over the shelf it came from, it moves along it.
+      if (subject.kind === "shelf") {
+        return shelf ? hitShelf(shelf, subject.key, x, y) : hitExercise({ id: "" }, x, y);
+      }
       return layout === "columns" ? hitColumn(subject, x) : hitDay(x, y);
     },
     onDrop,
