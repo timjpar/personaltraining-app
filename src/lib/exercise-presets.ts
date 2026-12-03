@@ -265,6 +265,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
       "Kettlebell Swing",
       "American Kettlebell Swing",
       "Wall Single-Leg RDL",
+      "Single-Leg RDL",
       "Kettlebell Goblet Squat",
       "Kettlebell Deficit Sumo Squat",
       "Kettlebell Goblet Cossack Squat",

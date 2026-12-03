@@ -240,13 +240,18 @@ export function WorkoutBoard({
         if (seq === shelfSeq.current) setShelfSave("error");
       });
   }, []);
-  // On, or off, the shelf by name; a name is on it once.
+  // On, or off, the shelf by name; a name is on it once. At the end, or
+  // before `index` counted with it out, which is also how a shelf card is
+  // dragged to another place along it.
   const shelve = useCallback(
-    (name: string) => {
+    (name: string, index?: number) => {
       const n = name.trim();
       if (!n) return;
       const rest = shelfNow.current.filter((k) => k.toLowerCase() !== n.toLowerCase());
-      setShelf([...rest, n]);
+      const at = Math.min(Math.max(index ?? rest.length, 0), rest.length);
+      const next = [...rest.slice(0, at), n, ...rest.slice(at)];
+      if (next.every((k, i) => k === shelfNow.current[i]) && next.length === shelfNow.current.length) return;
+      setShelf(next);
     },
     [setShelf],
   );
@@ -447,7 +452,10 @@ export function WorkoutBoard({
         const name = findRow(board.store[subject.key], subject.id)?.name.trim();
         if (!name) return;
         edit((s) => removeExercise(s, subject.key, subject.id));
-        shelve(name);
+        shelve(name, target.index);
+      } else if (subject.kind === "shelf" && target.kind === "shelf") {
+        // Along the shelf, to another place in its order.
+        shelve(subject.key, target.index);
       } else if (subject.kind === "shelf" && target.kind === "exercise") {
         // Off the shelf and into the workout.
         const id = crypto.randomUUID();
