@@ -5,6 +5,7 @@ import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { setValuesFor, storedSetCount } from "@/lib/exercise-sets";
 import type { Demo } from "@/lib/exercise-demo";
+import { sourceLabel } from "@/lib/exercise-reels";
 
 export type Metric = { label: string; value?: string | null };
 
@@ -165,9 +166,7 @@ function DemoMedia({ demo, name }: { demo: Demo; name: string }) {
               rel="noopener noreferrer"
               className={OUT_LINK}
             >
-              {demo.reels.length > 1
-                ? `Instagram video ${i + 1} ↗`
-                : "Watch the Instagram video ↗"}
+              {sourceLabel(demo.reels, i)}
             </a>
           ))}
         </div>
