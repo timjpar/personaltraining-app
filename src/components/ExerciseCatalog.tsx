@@ -6,7 +6,7 @@ import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { ExerciseFigure } from "@/components/ExerciseFigure";
 import { animationFor } from "@/lib/exercise-anim/lookup";
 import { archetypeFor, demoSearchUrl } from "@/lib/exercise-archetypes";
-import { reelsFor } from "@/lib/exercise-reels";
+import { isScreenshot, reelsFor, sourceLabel } from "@/lib/exercise-reels";
 import {
   EXERCISE_CATEGORIES,
   EXERCISE_NOTES,
@@ -74,7 +74,9 @@ function CatalogRow({ row }: { row: Row }) {
       rel="noreferrer"
       aria-label={
         reels.length
-          ? `Watch the Instagram video of ${row.name}`
+          ? isScreenshot(reels[0])
+            ? `Screenshot of the Instagram post ${row.name} came from`
+            : `Watch the Instagram video of ${row.name}`
           : `Search for a demo of ${row.name}`
       }
       className="ml-1 text-ink-soft transition-colors hover:text-jade-strong"
@@ -148,9 +150,7 @@ function CatalogRow({ row }: { row: Row }) {
                   rel="noopener noreferrer"
                   className="text-ink-soft transition-colors hover:text-jade-strong hover:underline"
                 >
-                  {reels.length > 1
-                    ? `Instagram video ${i + 1} ↗`
-                    : "Watch the Instagram video ↗"}
+                  {sourceLabel(reels, i)}
                 </a>
               ))}
             </p>

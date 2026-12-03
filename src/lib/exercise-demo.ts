@@ -19,7 +19,7 @@ export function demoFor(
 ): Demo | undefined {
   // A coach who already attached the source reel doesn't need it twice.
   const ownReel = own ? reelId(own.url) : null;
-  const reels = reelsFor(name).filter((url) => reelId(url) !== ownReel);
+  const reels = reelsFor(name).filter((url) => !ownReel || reelId(url) !== ownReel);
   if (!own && reels.length === 0) {
     return search ? { reels, search: demoSearchUrl(name) } : undefined;
   }

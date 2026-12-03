@@ -194,10 +194,29 @@ const REELS: { id: string; names: string[] }[] = [
   },
 ];
 
+// Moves drawn from a post whose link was never kept: only a screenshot of it
+// survives, served from public/source-screenshots/ and linked in its place.
+// Swap an entry for a reel above once the post turns up.
+const SCREENSHOTS: { file: string; names: string[] }[] = [
+  // themuscle.ninja, "Kettlebell Core Training" (a six-move carousel).
+  { file: "twisting-alternating-tuck.jpg", names: ["Twisting Alternating Tuck"] },
+];
+
 export const reelUrl = (id: string) => `https://www.instagram.com/reel/${id}/`;
+const screenshotUrl = (file: string) => `/source-screenshots/${file}`;
+
+export const isScreenshot = (url: string) => url.startsWith("/source-screenshots/");
+
+// What a source link says. Numbered when a movement has more than one;
+// `short` is for the board's narrow columns.
+export function sourceLabel(urls: string[], i: number, short = false): string {
+  if (isScreenshot(urls[i])) return short ? "Screenshot ↗" : "See the original post (screenshot) ↗";
+  if (short) return urls.length > 1 ? `Instagram ${i + 1} ↗` : "Instagram ↗";
+  return urls.length > 1 ? `Instagram video ${i + 1} ↗` : "Watch the Instagram video ↗";
+}
 
 // Every name listed, for checking each one is a real preset.
-export const REEL_NAMES: string[] = REELS.flatMap((r) => r.names);
+export const REEL_NAMES: string[] = [...REELS, ...SCREENSHOTS].flatMap((r) => r.names);
 
 // Keyed the way the drawings are, so an exercise programmed under another
 // name the drawing already answers to ("RFE Hip Flexor", "Ab Roller") finds
@@ -214,8 +233,15 @@ for (const { id, names } of REELS) {
     BY_NAME.set(key, [...(BY_NAME.get(key) ?? []), reelUrl(id)]);
   }
 }
+for (const { file, names } of SCREENSHOTS) {
+  for (const name of names) {
+    const key = keyFor(name);
+    BY_NAME.set(key, [...(BY_NAME.get(key) ?? []), screenshotUrl(file)]);
+  }
+}
 
-// The reels a movement was drawn from, as links; empty for everything else.
+// The reels (or screenshots) a movement was drawn from, as links; empty for
+// everything else.
 export function reelsFor(name: string): string[] {
   return BY_NAME.get(keyFor(name)) ?? [];
 }
