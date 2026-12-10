@@ -17,6 +17,7 @@ import {
   type ComponentProps,
   type RefObject,
 } from "react";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import {
   loadBoardWeek,
   loadBoardWorkouts,
@@ -105,7 +106,47 @@ const musclesNamed = (name: string) => {
 };
 const onOff = (raw: unknown) => (raw === "on" ? "on" : "off");
 type Board = { store: BoardStore; base: BoardStore };
-type Notice = { tone: "ok" | "error"; text: string };
+// `reload` offers a reload that keeps the unsaved changes (carryChanges).
+type Notice = { tone: "ok" | "error"; text: string; reload?: boolean };
+
+// A deploy since this page loaded can rename the server actions it calls, and
+// then every call from this page fails until it's reloaded. That isn't the
+// connection, so it isn't blamed on it.
+const isStale = (err: unknown) => unstable_isUnrecognizedActionError(err);
+const STALE: Notice = {
+  tone: "error",
+  text: "Nothing was saved. Chalkline was updated after this page was opened, so the page has to be reloaded before it can save. Your changes come with it.",
+  reload: true,
+};
+
+// Unsaved changes carried over a reload the board asked for, in this tab only.
+// Each workout goes as edited, along with the copy it was loaded as, so the
+// save after the reload is checked against the library the same as before.
+const CARRIED = "pt_board_carried";
+type Carried = { store: BoardWorkout; base: BoardWorkout | null };
+
+function carryChanges(board: Board, changed: BoardWorkout[]): boolean {
+  const carried: Carried[] = changed.map((w) => ({ store: w, base: board.base[w.key] ?? null }));
+  try {
+    sessionStorage.setItem(CARRIED, JSON.stringify(carried));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function takeCarried(): Carried[] {
+  try {
+    const raw = sessionStorage.getItem(CARRIED);
+    sessionStorage.removeItem(CARRIED);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list)
+      ? list.filter((c): c is Carried => typeof c?.store?.key === "string" && !!c.store.rows)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 const LAYOUTS: { value: Layout; label: string }[] = [
   { value: "columns", label: "Columns" },
@@ -236,8 +277,9 @@ export function WorkoutBoard({
       .then((res) => {
         if (seq === shelfSeq.current) setShelfSave(res.ok ? "saved" : "error");
       })
-      .catch(() => {
+      .catch((err) => {
         if (seq === shelfSeq.current) setShelfSave("error");
+        if (isStale(err)) setNotice(STALE);
       });
   }, []);
   // On, or off, the shelf by name; a name is on it once. At the end, or
@@ -642,8 +684,12 @@ export function WorkoutBoard({
         }
         replaceBoard((b) => join(b, res.workouts));
         setWeek(res.week);
-      } catch {
-        setNotice({ tone: "error", text: "That week didn't load. Check your connection and try again." });
+      } catch (err) {
+        setNotice(
+          isStale(err)
+            ? STALE
+            : { tone: "error", text: "That week didn't load. Check your connection and try again." },
+        );
       }
     });
   };
@@ -674,8 +720,12 @@ export function WorkoutBoard({
         }
         replaceBoard((b) => join(b, [w]));
         add();
-      } catch {
-        setNotice({ tone: "error", text: "That workout didn't load. Check your connection and try again." });
+      } catch (err) {
+        setNotice(
+          isStale(err)
+            ? STALE
+            : { tone: "error", text: "That workout didn't load. Check your connection and try again." },
+        );
       }
     });
   };
@@ -710,11 +760,62 @@ export function WorkoutBoard({
               "Nothing was saved. The workouts outlined in red each say what they need.",
           });
         }
-      } catch {
-        setNotice({ tone: "error", text: "Nothing was saved. Check your connection and try again." });
+      } catch (err) {
+        setNotice(
+          isStale(err)
+            ? STALE
+            : {
+                tone: "error",
+                text: "Nothing was saved. Check your connection and try again, or reload the page. Your changes come with it.",
+                reload: true,
+              },
+        );
       }
     });
   };
+
+  // Reload the page with the unsaved changes kept: for when this copy of the
+  // page can't save any more. The leave-page prompt is skipped, since nothing
+  // is being left behind.
+  const reloadKeepingChanges = () => {
+    if (changed.length && !carryChanges(board, changed)) {
+      setNotice({
+        tone: "error",
+        text: "Your changes couldn't be put aside for a reload, so the page wasn't reloaded. Copy them down before reloading.",
+      });
+      return;
+    }
+    dirty.current = false;
+    window.location.reload();
+  };
+
+  // Changes carried over a reload come back, unsaved, on top of what loaded.
+  // The copy each was loaded as comes too, unless that workout loaded again,
+  // so Discard still has something to go back to.
+  const carriedIn = useRef(false);
+  useEffect(() => {
+    if (carriedIn.current) return;
+    carriedIn.current = true;
+    const carried = takeCarried();
+    if (!carried.length) return;
+    // After this render, not during it, as with the legacy shelf above.
+    void Promise.resolve().then(() => {
+      replaceBoard((b) => {
+        const store = { ...b.store };
+        const base = { ...b.base };
+        for (const c of carried) {
+          store[c.store.key] = c.store;
+          if (!base[c.store.key] && c.base) base[c.store.key] = c.base;
+        }
+        return { store, base };
+      });
+      const n = carried.length;
+      setNotice({
+        tone: "ok",
+        text: `Reloaded. Your changes to ${n} workout${n === 1 ? "" : "s"} are back, ready to save.`,
+      });
+    });
+  }, [replaceBoard]);
 
   // Ctrl+S saves the board, the same as its button.
   useFieldHistory(rootRef, { save });
@@ -1110,6 +1211,15 @@ export function WorkoutBoard({
                 )}
               >
                 {notice.text}
+                {notice.reload ? (
+                  <button
+                    type="button"
+                    onClick={reloadKeepingChanges}
+                    className={cn(buttonClass("outline", "sm"), "ml-2 align-middle")}
+                  >
+                    Reload
+                  </button>
+                ) : null}
               </p>
             ) : null}
           </div>
