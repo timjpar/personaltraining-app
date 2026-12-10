@@ -90,10 +90,16 @@ const REELS: { id: string; names: string[] }[] = [
     names: ["Kettlebell Half-Butterfly Knee Lift", "Half-Butterfly Straight-Leg Lift"],
   },
   { id: "DSxks46CEXi", names: ["Single-Arm Ring Row with Dumbbell Press"] },
-  // Shoulder rotation series: move 3, and move 4 is the seated one above.
+  // Five shoulder moves: 3 and 4 are the rotations (4 is the seated one
+  // above), and 5 pairs an extension hang with a flexion lift.
   {
     id: "DUD1UFajiQO",
-    names: ["Side-Lying Dumbbell Internal Rotation", "Seated Dumbbell External Rotation"],
+    names: [
+      "Side-Lying Dumbbell Internal Rotation",
+      "Seated Dumbbell External Rotation",
+      "Squat Shoulder Extension Stretch",
+      "Prone Overhead Plate Lift",
+    ],
   },
   { id: "DUrP-HOEgeZ", names: ["Kettlebell Archer Swing"] },
   {
