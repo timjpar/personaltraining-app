@@ -77,8 +77,9 @@ const RULES: Rule[] = [
   // A prone Y is shoulder-blade work of the same kind, and "Bench Prone Y
   // Raise" would otherwise be read as a bench press. The ring row press is
   // led by the row, so it goes with the rows, not the dumbbell press. The ring
-  // Y-pull is the same Y done leaning back on rings.
-  { archetype: "pull-horizontal", match: ["rear delt", "y raise", "ring row", "y-pull", "y pull"] },
+  // Y-pull is the same Y done leaning back on rings, and the prone overhead
+  // lift is the same face-down arm lift with the arms in an I.
+  { archetype: "pull-horizontal", match: ["rear delt", "y raise", "ring row", "y-pull", "y pull", "prone overhead"] },
 
   // guard: "Pallof Press" is anti-rotation core, not a press.
   { archetype: "core", match: ["pallof"] },

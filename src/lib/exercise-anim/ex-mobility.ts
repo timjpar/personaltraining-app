@@ -3,7 +3,7 @@
 
 import { FRONT } from "./body-front";
 import { len, mul, SQUARE } from "./rig";
-import { box, column, doorFrame, dumbbellEnd, dumbbellSide, flatBench, foamRoller, kettlebell, lightBarFar, lightBarNear, plateEdge, plateFace, sauna, tubBack, tubFront, uprightRoller, wall } from "./equipment";
+import { box, column, dipBar, doorFrame, dumbbellEnd, dumbbellSide, flatBench, foamRoller, kettlebell, lightBarFar, lightBarNear, plateEdge, plateFace, sauna, tubBack, tubFront, uprightRoller, wall } from "./equipment";
 import {
   add,
   allFours,
@@ -833,6 +833,89 @@ const weightedProneYRaise = proneY({
   bench: true,
   plates: true,
 });
+
+// --- Shoulder extension and flexion, from reel DUD1UFajiQO (move 5) -----------
+//
+// "Healthy shoulders need a balance of both": the same reel pairs a hang into
+// shoulder extension with a lift into shoulder flexion.
+
+// Hands on a rail behind at about head height, arms straight, sitting down
+// into a deep flat-footed squat so the body hangs forward of the hands and
+// the shoulders are pulled into extension. In the reel he holds it with a
+// small sink and push of the chest forward, which deepens the stretch, then
+// eases back up.
+const SSE_LOW = { hipY: -30, torso: -46 };
+const SSE_HIGH = { hipY: -32, torso: -41 };
+const SSE_ARM = -114; // arm angle at the deepest point: back and up
+const sseBody = (t: number): Pose => {
+  const torso = lerp(SSE_HIGH.torso, SSE_LOW.torso, t);
+  return stand(lerp(SSE_HIGH.hipY, SSE_LOW.hipY, t), { torso, pelvis: torso * 0.88, head: torso * 0.4 }, { ankleN: v(0, -8), hipX: lerp(-10, -6, t) });
+};
+// The rail is fixed where a straight arm reaches at the bottom of the sink.
+const SSE_GRIP = add(shoulders(sseBody(1)).N, rot(v(0, ARM_TO_GRIP - 0.6), SSE_ARM));
+const squatShoulderExtension: Spec = {
+  name: "Squat Shoulder Extension Stretch",
+  aka: [
+    "Rail Squat Shoulder Extension",
+    "Deep Squat Shoulder Extension Stretch",
+    "Behind-the-Back Rail Squat",
+    "Rail Shoulder Extension Stretch",
+    "Shoulder Extension Squat Hang",
+  ],
+  mode: "loop",
+  seconds: 4.4,
+  samples: 36,
+  hands: { N: "fist" },
+  primary: ["delts_front", "chest"],
+  secondary: ["biceps", "quads", "calves"],
+  still: 0.55,
+  scene: [{ draw: dipBar(SSE_GRIP.x - 50, SSE_GRIP.x + 6, SSE_GRIP.y), layer: "back" }],
+  motion: (p) => {
+    const t = kf(p, [[0, 0], [0.12, 0], [0.42, 1], [0.7, 1], [0.95, 0], [1, 0]]);
+    const pose = sseBody(t);
+    const s = shoulders(pose).N;
+    const arm = gripArm(s, SSE_GRIP, -1, -30);
+    return { pose: { ...pose, armN: arm, armF: { ...arm } } };
+  },
+};
+
+// Face down, forehead on the floor, arms straight overhead about shoulder
+// width apart (an I, not a Y), a light plate pinched by its rim in each hand.
+// The arms lift off the floor as high as they will go with the chest and
+// forehead staying down, hold, and lower. The reel's lift is big, about
+// 40–45° above the floor, which is shoulder flexion past overhead.
+const PRONE_LIFT_HIGH = 134;
+const proneOverheadLift: Spec = {
+  name: "Prone Overhead Plate Lift",
+  aka: ["Prone Shoulder Flexion Lift", "Prone Overhead Lift", "Prone I Raise", "Prone Overhead Plate Raise", "Prone Shoulder Flexion"],
+  mode: "loop",
+  seconds: 4.6,
+  samples: 40,
+  hands: { N: "fist" },
+  primary: ["traps", "delts_front"],
+  secondary: ["upper_back", "delts_side", "triceps"],
+  still: 0.5,
+  depth: v(-3, -2),
+  props: [
+    { id: "plF", draw: plateFace(Y_PLATE_R), layer: "back" },
+    { id: "plN", draw: plateFace(Y_PLATE_R), layer: "mid" },
+  ],
+  motion: (p) => {
+    const hip = v(-56, -11);
+    const body = base(hip, { pelvis: -90, torso: -90, head: -100 });
+    const flat: Pose = { ...body, legN: limb(-90, -90, -172), legF: limb(-90, -90, -172) };
+    const s = shoulders(flat).N;
+    // The fist rests on the floor ahead of the head, plate on past it.
+    const rest = (Math.acos((-4.5 - s.y) / ARM_TO_GRIP) * 180) / Math.PI;
+    const t = kf(p, [[0, 0], [0.08, 0], [0.3, 1], [0.64, 1], [0.92, 0], [1, 0]]);
+    const angle = lerp(rest, PRONE_LIFT_HIGH, t);
+    const arm = straightArm(angle, 1);
+    const pose: Pose = { ...flat, armN: arm, armF: { ...arm } };
+    const g = grips(pose);
+    const on = rot(v(0, Y_PLATE_R - 2.5), angle);
+    return { pose, props: { plN: at(add(g.N, on)), plF: at(add(add(g.F, on), v(-3, -2))) } };
+  },
+};
 
 const threadTheNeedle: Spec = {
   name: "Thread the Needle",
@@ -2313,6 +2396,8 @@ export const MOBILITY: Spec[] = [
   proneYRaise,
   benchProneYRaise,
   weightedProneYRaise,
+  proneOverheadLift,
+  squatShoulderExtension,
   wallSlide,
   armCircles,
   plateHalo,
