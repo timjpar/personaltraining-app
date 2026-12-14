@@ -128,7 +128,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
       "Back Extension",
       "Cable Pull-Through",
       "Cable Woodchop",
-      "Grip Trainer Lift",
+      "Grip Trainer Squeeze",
     ],
   },
   {

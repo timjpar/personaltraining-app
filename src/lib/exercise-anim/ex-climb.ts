@@ -7,7 +7,7 @@
 // arrives exactly where the reach ends, and one loop moves the wall by exactly
 // one repeat of its pattern.
 
-import { box, kettlebell, plateFace, pullUpBar, pullUpBarAcross } from "./equipment";
+import { box, flatBench, kettlebell, plateFace, pullUpBar, pullUpBarAcross } from "./equipment";
 import {
   add,
   at,
@@ -698,104 +698,125 @@ const pinchBlockLift: Spec = {
 
 // The plate-loaded grip trainer (a "pinch grip strength trainer", from a
 // product photo): a black steel frame, two telescoping posts on a flat base,
-// a crossbar under the top, and a top bar with a foam grip in its middle;
-// plates sit flat on a loading pin standing in the centre of the base. Lifted
-// one-handed like a suitcase: squat down beside it, close the near fist round
-// the foam, and stand tall with the arm straight so the base hangs clear of
-// the floor, then hold. Side-on, so the frame is seen face-on in front of the
-// near leg with its top bar running front to back through the fist. The bar
-// stops either side of the fist so the hand reads as wrapped round it.
-const GT_H = 52; // floor to the top bar's centre
+// a crossbar just under a top bar with a foam grip, and plates flat on a
+// loading pin in the middle. The top bar rides on thin rods down to the
+// bottom base plate, which stays put; the crossbar, the fat outer tubes, the
+// top base plate, the pin and the plates are one carriage that slides up
+// those rods. Standing still with the frame on a bench beside you, palm on
+// the foam and fingers hooked under the crossbar, you squeeze the two bars
+// together and the plates rise. Side-on, the frame is face-on in front of the
+// near leg; the top bar stops either side of the fist so the hand reads as
+// wrapped round it, and the crossbar passes over the curled fingers.
+const GT_H = 52; // the top bar's centre to the bottom of the base
 const GT_W = 17; // post centres either side of the grip
-const GT_FIST: [number, number] = [-3.4, 4.6]; // gap in the bar, from the grip
-const GT_X = 5; // the frame stays over the middle of the foot
-const gripTrainer = ((): Drawing => {
-  const ink = `fill="#1d2120" stroke="#0c0e0e" stroke-width=".7"`;
+const GT_TOP = -3.5; // the top bar, from the centre of the fist
+const GT_CROSS = 5.5; // the crossbar at rest; the squeeze closes it to 1
+const GT_TRAVEL = 4.5;
+const GT_FIST: [number, number] = [-3.4, 4.6]; // gap in the top bar
+const GT_X = 5; // the frame sits over the middle of the foot
+const GT_INK = `fill="#1d2120" stroke="#0c0e0e" stroke-width=".7"`;
+function gtTube(x0: number, y0: number, x1: number, y1: number, r: number): string {
   const shine = `stroke="#59625f" stroke-width=".5" stroke-linecap="round"`;
-  const tube = (x0: number, y0: number, x1: number, y1: number, r: number) =>
-    x0 === x1
-      ? `<rect ${ink} x="${n1(x0 - r)}" y="${n1(y0)}" width="${n1(2 * r)}" height="${n1(y1 - y0)}" rx="${n1(r * 0.4)}"/><path d="M${n1(x0 - r * 0.45)} ${n1(y0 + 1)}V${n1(y1 - 1)}" ${shine}/>`
-      : `<rect ${ink} x="${n1(x0)}" y="${n1(y0 - r)}" width="${n1(x1 - x0)}" height="${n1(2 * r)}" rx="${n1(r)}"/><path d="M${n1(x0 + 1.2)} ${n1(y0 - r * 0.45)}H${n1(x1 - 1.2)}" ${shine}/>`;
-  const baseTop = GT_H - 4.4;
-  const outerTop = GT_H * 0.17;
-  const cross = GT_H * 0.21;
-  const pinTop = GT_H * 0.36;
-  const flange = baseTop - 1.6;
-  // Plates lying flat on the pin, seen edge-on, biggest at the bottom.
+  return x0 === x1
+    ? `<rect ${GT_INK} x="${n1(x0 - r)}" y="${n1(y0)}" width="${n1(2 * r)}" height="${n1(y1 - y0)}" rx="${n1(r * 0.4)}"/><path d="M${n1(x0 - r * 0.45)} ${n1(y0 + 1)}V${n1(y1 - 1)}" ${shine}/>`
+    : `<rect ${GT_INK} x="${n1(x0)}" y="${n1(y0 - r)}" width="${n1(x1 - x0)}" height="${n1(2 * r)}" rx="${n1(r)}"/><path d="M${n1(x0 + 1.2)} ${n1(y0 - r * 0.45)}H${n1(x1 - 1.2)}" ${shine}/>`;
+}
+const GT_FLOOR = GT_TOP + GT_H; // bottom of the base, from the fist
+// What stays put: the bottom base plate and the rods up to the top bar.
+const gripTrainerRods: Drawing = {
+  svg:
+    gtTube(-GT_W, GT_TOP, -GT_W, GT_FLOOR - 2, 1.1) +
+    gtTube(GT_W, GT_TOP, GT_W, GT_FLOOR - 2, 1.1) +
+    `<rect ${GT_INK} x="${-GT_W - 4}" y="${n1(GT_FLOOR - 2.2)}" width="${2 * GT_W + 8}" height="2.2" rx=".6"/>`,
+  box: [-GT_W - 4, GT_TOP, GT_W + 4, GT_FLOOR],
+};
+// The carriage, drawn at rest: crossbar, outer tubes, top base plate, pin and
+// plates.
+const gripTrainerCarriage = ((): Drawing => {
+  const slab = GT_FLOOR - 4.4;
+  const tubeTop = GT_CROSS - 2.4;
+  const pinTop = GT_TOP + GT_H * 0.36;
+  const flange = slab - 1.6;
   const plates = [13, 11.2, 9.4]
     .map((r, i) => `<rect class="iron" x="${-r}" y="${n1(flange - 3.4 * (i + 1))}" width="${2 * r}" height="3.2" rx="1.2"/>`)
     .join("");
+  return {
+    svg:
+      `<rect ${GT_INK} x="${-GT_W - 3}" y="${n1(slab)}" width="${2 * GT_W + 6}" height="2.3" rx=".6"/>` +
+      gtTube(-GT_W, tubeTop, -GT_W, slab, 1.8) +
+      gtTube(GT_W, tubeTop, GT_W, slab, 1.8) +
+      `<rect ${GT_INK} x="-1.5" y="${n1(pinTop)}" width="3" height="${n1(flange - pinTop)}" rx=".8"/>` +
+      `<rect ${GT_INK} x="-6" y="${n1(flange)}" width="12" height="1.6" rx=".5"/>` +
+      plates +
+      gtTube(-GT_W - 1, GT_CROSS, GT_W + 1, GT_CROSS, 1.25),
+    box: [-GT_W - 3, GT_CROSS - 2.4, GT_W + 3, slab + 2.3],
+  };
+})();
+// The top bar, with screw caps over the posts and the foam either side of
+// the fist: rounded at its outer ends, cut square where it goes into the fist.
+const gripTrainerTop = ((): Drawing => {
   const [g0, g1] = GT_FIST;
-  // One side of the foam sleeve: rounded at its outer end, cut square where
-  // it goes into the fist.
+  const t = GT_TOP;
   const foam = (inner: number, outer: number) => {
     const s = Math.sign(outer - inner);
     const r = 2.5;
     const bend = n1(outer - s * 1.4);
     return (
-      `<path fill="#141716" stroke="#050606" stroke-width=".6" d="M${inner} ${-r}H${bend}Q${outer} ${-r} ${outer} -1V1Q${outer} ${r} ${bend} ${r}H${inner}Z"/>` +
-      `<path d="M${n1(inner + s * 0.8)} -1.4H${n1(bend - s * 0.4)}" stroke="#3a4240" stroke-width=".5" stroke-linecap="round"/>`
+      `<path fill="#141716" stroke="#050606" stroke-width=".6" d="M${inner} ${n1(t - r)}H${bend}Q${outer} ${n1(t - r)} ${outer} ${n1(t - 1)}V${n1(t + 1)}Q${outer} ${n1(t + r)} ${bend} ${n1(t + r)}H${inner}Z"/>` +
+      `<path d="M${n1(inner + s * 0.8)} ${n1(t - 1.4)}H${n1(bend - s * 0.4)}" stroke="#3a4240" stroke-width=".5" stroke-linecap="round"/>`
     );
   };
   return {
     svg:
-      // The base: two flat plates, the lower one a touch longer.
-      `<rect ${ink} x="${-GT_W - 4}" y="${n1(GT_H - 2.2)}" width="${2 * GT_W + 8}" height="2.2" rx=".6"/>` +
-      `<rect ${ink} x="${-GT_W - 3}" y="${n1(baseTop)}" width="${2 * GT_W + 6}" height="2.3" rx=".6"/>` +
-      // Posts: a fat outer tube from the base, the thinner inner one slid
-      // into it carrying the top bar.
-      tube(-GT_W, -1, -GT_W, outerTop + 3, 1.3) +
-      tube(GT_W, -1, GT_W, outerTop + 3, 1.3) +
-      tube(-GT_W, outerTop, -GT_W, baseTop, 1.8) +
-      tube(GT_W, outerTop, GT_W, baseTop, 1.8) +
-      tube(-GT_W, cross, GT_W, cross, 1.25) +
-      // Loading pin on its flange, then the plates.
-      `<rect ${ink} x="-1.5" y="${n1(pinTop)}" width="3" height="${n1(flange - pinTop)}" rx=".8"/>` +
-      `<rect ${ink} x="-6" y="${n1(flange)}" width="12" height="1.6" rx=".5"/>` +
-      plates +
-      // Top bar with screw caps over the posts, and the foam either side of
-      // the fist.
-      tube(-GT_W - 2, 0, g0, 0, 1.6) +
-      tube(g1, 0, GT_W + 2, 0, 1.6) +
-      `<circle cx="${-GT_W}" cy="-1.7" r=".6" fill="#8c9693"/><circle cx="${GT_W}" cy="-1.7" r=".6" fill="#8c9693"/>` +
+      gtTube(-GT_W - 2, t, g0, t, 1.6) +
+      gtTube(g1, t, GT_W + 2, t, 1.6) +
+      `<circle cx="${-GT_W}" cy="${n1(t - 1.7)}" r=".6" fill="#8c9693"/><circle cx="${GT_W}" cy="${n1(t - 1.7)}" r=".6" fill="#8c9693"/>` +
       foam(g0, -11.5) +
       foam(g1, 11.5),
-    box: [-GT_W - 4, -3, GT_W + 4, GT_H],
+    box: [-GT_W - 2, t - 2.5, GT_W + 2, t + 2.5],
   };
 })();
-const gripTrainerLift: Spec = {
-  name: "Grip Trainer Lift",
-  aka: [
-    "Pinch Grip Trainer Lift",
-    "Plate-Loaded Grip Trainer Lift",
-    "Grip Machine Lift",
-    "Plate-Loaded Grip Machine Lift",
-    "Forearm Trainer Lift",
-    "Grip Trainer Hold",
-  ],
-  mode: "alternate",
-  seconds: 5,
-  samples: 18,
-  hands: { N: "fist" },
-  primary: ["forearms"],
-  secondary: ["traps", "obliques", "glutes"],
-  still: 1,
-  props: [{ id: "frame", draw: gripTrainer, layer: "front" }],
-  motion: (p) => {
-    // Up, then hold at the top; the way down is the same in reverse.
-    const up = kf(p, [[0, 0], [0.68, 1], [1, 1]]);
-    const trunk = (torso: number) => ({ torso, pelvis: torso * 0.9, head: torso * 0.55 });
-    // The shoulder stays straight over the grip with the arm hanging, so at
-    // the bottom the hips sit where that puts the fist on the bar with the
-    // base on the floor; at the top they are fully stood up.
-    const probe = (q: Pose) => shoulders(q).N;
-    const reach = LEN.upperArm + LEN.forearm + LEN.grip;
-    const hipLow = -GT_H - reach - probe(base(v(0, 0), trunk(-40))).y;
-    let pose = stand(lerp(hipLow, -94.4, up), trunk(lerp(-40, -2, up)), { probe, over: GT_X });
-    pose = { ...pose, armN: limb(0), armF: limb(lerp(12, 5, up), lerp(18, 9, up)) };
-    return { pose, props: { frame: at(grips(pose).N) } };
-  },
-};
+const gripTrainerSqueeze: Spec = (() => {
+  // Standing tall, arm hanging straight, the shoulder over the frame.
+  const probe = (q: Pose) => shoulders(q).N;
+  let pose = stand(-94.4, { torso: -2 }, { probe, over: GT_X });
+  pose = { ...pose, armN: limb(0), armF: limb(5, 9) };
+  const g = grips(pose).N;
+  const benchTop = g.y + GT_FLOOR;
+  return {
+    name: "Grip Trainer Squeeze",
+    aka: [
+      "Grip Trainer Lift",
+      "Pinch Grip Trainer Squeeze",
+      "Pinch Grip Trainer Lift",
+      "Plate-Loaded Grip Trainer",
+      "Plate-Loaded Grip Trainer Lift",
+      "Grip Machine Squeeze",
+      "Grip Machine Lift",
+      "Plate-Loaded Grip Machine Lift",
+      "Forearm Trainer Lift",
+      "Grip Trainer Hold",
+    ],
+    mode: "alternate",
+    seconds: 3.6,
+    samples: 12,
+    hands: { N: "fist" },
+    primary: ["forearms"],
+    still: 1,
+    scene: [{ draw: flatBench(g.x - 30, g.x + 30, n1(benchTop)), layer: "front" }],
+    props: [
+      { id: "rods", draw: gripTrainerRods, layer: "front" },
+      { id: "carriage", draw: gripTrainerCarriage, layer: "front" },
+      { id: "top", draw: gripTrainerTop, layer: "front" },
+    ],
+    // Only the hand works: the crossbar closes on the top bar and the plates
+    // come up with it, a beat squeezed, then let down under control.
+    motion: (p) => {
+      const lift = kf(p, [[0, 0], [0.7, 1], [1, 1]]) * GT_TRAVEL;
+      return { pose, props: { rods: at(g), carriage: at(v(g.x, g.y - lift)), top: at(g) } };
+    },
+  };
+})();
 
 // Standing, arms straight out at shoulder height, a plate hanging from a
 // strap tied to the middle of a short stick. The wrists take turns rolling
@@ -1019,7 +1040,7 @@ export const CLIMB: Spec[] = [
   oneArmHang,
   feetOnHangRamp,
   pinchBlockLift,
-  gripTrainerLift,
+  gripTrainerSqueeze,
   wristRoller,
   thickGripWristRoller,
   tennisBallSqueeze,
