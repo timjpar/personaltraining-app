@@ -73,6 +73,9 @@ export type WorkoutStats = {
   muscles: MuscleVolume[];
   // What the stretches and mobility work go after, most often first.
   stretched: string[];
+  // The same muscles with the sets of stretch and mobility work aimed at each,
+  // most first. A row with no set count counts as one.
+  stretchSets: { label: string; sets: number }[];
   // In a fixed order. A strength workout always lists the six basic patterns,
   // so one it leaves out shows as a gap; the rest appear only when present.
   patterns: PatternCount[];
@@ -278,6 +281,7 @@ export function workoutStats(exercises: StatsExercise[], discipline: string): Wo
   const kind = toDiscipline(discipline);
   const muscles = new Map<string, MuscleVolume>();
   const stretched = new Map<string, number>();
+  const stretchSets = new Map<string, number>();
   const patterns = new Map<PatternKey, PatternCount>();
   const zones = new Map<ZoneKey, number>();
   const unknown: string[] = [];
@@ -313,7 +317,10 @@ export function workoutStats(exercises: StatsExercise[], discipline: string): Wo
     const sets = setCount(ex.sets);
 
     if (mobility && archetype !== "cardio") {
-      for (const m of info?.primary ?? []) stretched.set(m, (stretched.get(m) ?? 0) + 1);
+      for (const m of info?.primary ?? []) {
+        stretched.set(m, (stretched.get(m) ?? 0) + 1);
+        stretchSets.set(m, (stretchSets.get(m) ?? 0) + Math.max(1, sets));
+      }
     }
     if (ex.section !== "MAIN") continue;
 
@@ -394,6 +401,9 @@ export function workoutStats(exercises: StatsExercise[], discipline: string): Wo
     stretched: [...stretched.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([m]) => muscleLabel(m)),
+    stretchSets: [...stretchSets.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([m, n]) => ({ label: muscleLabel(m), sets: n })),
     patterns: patternList,
     zones: ZONES.filter((z) => (zones.get(z.key) ?? 0) > 0).map((z) => ({
       ...z,

@@ -49,7 +49,7 @@ export function BoardStatsSummary({
   const worked = stats.muscles.filter((m) => m.sets > 0);
   const assisting = stats.muscles.filter((m) => m.sets === 0 && m.assistSets > 0);
   const stretchOnly = worked.length === 0 && assisting.length === 0;
-  const names = stretchOnly ? stats.stretched : [];
+  const names = stretchOnly ? stats.stretchSets : [];
   if (stretchOnly && names.length === 0) return null;
 
   return (
@@ -64,9 +64,10 @@ export function BoardStatsSummary({
         {stretchOnly ? (
           <>
             <span className="eyebrow">Mobility</span>
-            {names.map((label) => (
-              <span key={label} className="text-ink">
-                {label}
+            {names.map((m) => (
+              <span key={m.label} className="whitespace-nowrap">
+                <span className="text-ink">{m.label}</span>{" "}
+                <span className="metric">{m.sets}</span>
               </span>
             ))}
           </>
