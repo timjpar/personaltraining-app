@@ -74,6 +74,10 @@ export const CLIMBING_GROUPS: ClimbingGroup[] = [
         note: "3 × up-and-down. Forearm work that balances all the closing.",
       },
       {
+        name: "Thick-Grip Wrist Roller",
+        note: "Padded fat bar, kettlebell on the strap, elbows at your sides. 3 × up-and-down, one direction then the other. Easier on the shoulders than arms out.",
+      },
+      {
         name: "Belt-Weighted Dead Hang",
         note: "Plates on a hip belt, knees bent so the feet clear them. 3 × 20s. Add load only while the shoulders stay engaged.",
       },

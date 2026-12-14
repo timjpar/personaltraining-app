@@ -277,6 +277,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
       "Kettlebell Windmill",
       "Kettlebell Archer Swing",
       "Suitcase Carry",
+      "Thick-Grip Wrist Roller",
     ],
   },
   {
