@@ -57,82 +57,9 @@ export function AssignClients({
         </p>
       ) : null}
 
-      <Card className="p-3">
-        {/* Above the roster and behind a rule, rather than sorted into it. The
-            list is names you'd scan for a particular person, and a "Yourself"
-            that sorts under Y is one you'd never find; keeping it out of the
-            grid also stops it landing in the second column at `sm`. */}
-        {self ? (
-          <div className={clients.length > 0 ? "mb-1 border-b border-line pb-1" : ""}>
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 transition-colors hover:bg-paper">
-              <input
-                type="checkbox"
-                name="clientId"
-                value={self.id}
-                className="h-4 w-4 accent-jade"
-              />
-              <span className="text-sm text-ink">{SELF_LABEL}</span>
-            </label>
-          </div>
-        ) : null}
+      <AssigneePicker clients={clients} self={self} />
 
-        {clients.length === 0 ? (
-          self ? (
-            // Not an EmptyState: the form around it is perfectly usable with
-            // only the row above ticked, and a full empty card here would say
-            // otherwise. One line, and a way out of it.
-            <p className="px-2.5 pb-1 text-xs text-ink-soft">
-              No clients yet —{" "}
-              <Link href="/clients" className="text-jade-strong hover:underline">
-                add one
-              </Link>{" "}
-              to assign this to somebody else too.
-            </p>
-          ) : null
-        ) : (
-          <div className="grid gap-1 sm:grid-cols-2">
-            {clients.map((c) => (
-              <label
-                key={c.id}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 transition-colors hover:bg-paper"
-              >
-                <input
-                  type="checkbox"
-                  name="clientId"
-                  value={c.id}
-                  className="h-4 w-4 accent-jade"
-                />
-                <span className="text-sm text-ink">{c.name}</span>
-              </label>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {withSchedule ? (
-        <div>
-          <p className="eyebrow text-ink-soft">How it happens</p>
-          <div className="mt-1.5 flex flex-col gap-2">
-            {ATTENDANCE_ORDER.map((a) => (
-              <label key={a} className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="attendance"
-                  value={a}
-                  defaultChecked={a === ATTENDANCE.IN_PERSON}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-jade"
-                />
-                <span className="text-sm text-ink">
-                  {ATTENDANCE_LABELS[a]}
-                  <span className="mt-0.5 block text-xs text-ink-soft">
-                    {ATTENDANCE_HINTS[a]}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {withSchedule ? <AttendancePicker /> : null}
 
       <div className="flex flex-wrap items-end gap-3">
         {withDate ? (
@@ -183,5 +110,105 @@ export function AssignClients({
         </button>
       </div>
     </form>
+  );
+}
+
+// The people half of an assign form: the coach first, then the roster, all
+// posted as `clientId`. Its own component so a form laid out differently from
+// the one above (the library's schedule-a-week page) asks the same question in
+// the same words.
+export function AssigneePicker({
+  clients,
+  self,
+  selfChecked = false,
+}: {
+  clients: { id: string; name: string }[];
+  self?: { id: string };
+  // Ticked to start with, for a form whose usual answer is "me": scheduling
+  // the coach's own week is what the library's week page is mostly for.
+  selfChecked?: boolean;
+}) {
+  return (
+    <Card className="p-3">
+      {/* Above the roster and behind a rule, rather than sorted into it. The
+          list is names you'd scan for a particular person, and a "Yourself"
+          that sorts under Y is one you'd never find; keeping it out of the
+          grid also stops it landing in the second column at `sm`. */}
+      {self ? (
+        <div className={clients.length > 0 ? "mb-1 border-b border-line pb-1" : ""}>
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 transition-colors hover:bg-paper">
+            <input
+              type="checkbox"
+              name="clientId"
+              value={self.id}
+              defaultChecked={selfChecked}
+              className="h-4 w-4 accent-jade"
+            />
+            <span className="text-sm text-ink">{SELF_LABEL}</span>
+          </label>
+        </div>
+      ) : null}
+
+      {clients.length === 0 ? (
+        self ? (
+          // Not an EmptyState: the form around it is perfectly usable with
+          // only the row above ticked, and a full empty card here would say
+          // otherwise. One line, and a way out of it.
+          <p className="px-2.5 pb-1 text-xs text-ink-soft">
+            No clients yet —{" "}
+            <Link href="/clients" className="text-jade-strong hover:underline">
+              add one
+            </Link>{" "}
+            to assign this to somebody else too.
+          </p>
+        ) : null
+      ) : (
+        <div className="grid gap-1 sm:grid-cols-2">
+          {clients.map((c) => (
+            <label
+              key={c.id}
+              className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 transition-colors hover:bg-paper"
+            >
+              <input
+                type="checkbox"
+                name="clientId"
+                value={c.id}
+                className="h-4 w-4 accent-jade"
+              />
+              <span className="text-sm text-ink">{c.name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// In the room or homework, posted as `attendance`. In person is ticked first;
+// the reason is on Workout.attendance in prisma/schema.prisma.
+export function AttendancePicker() {
+  return (
+    <div>
+      <p className="eyebrow text-ink-soft">How it happens</p>
+      <div className="mt-1.5 flex flex-col gap-2">
+        {ATTENDANCE_ORDER.map((a) => (
+          <label key={a} className="flex items-start gap-3">
+            <input
+              type="radio"
+              name="attendance"
+              value={a}
+              defaultChecked={a === ATTENDANCE.IN_PERSON}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-jade"
+            />
+            <span className="text-sm text-ink">
+              {ATTENDANCE_LABELS[a]}
+              <span className="mt-0.5 block text-xs text-ink-soft">
+                {ATTENDANCE_HINTS[a]}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
