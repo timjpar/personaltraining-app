@@ -2186,6 +2186,30 @@ export const PROGRESSION_PATHS: ProgressionPath[] = [
       },
     ],
   },
+  {
+    // Reel DYoDNjBNGQD: the angel and devil is the reel's own on-ramp for the
+    // book drill, which asks for far more turn at both ends.
+    id: "book-mobility",
+    goal: "Book Mobility",
+    family: "mobility",
+    blurb:
+      "Shoulder-blade and shoulder-rotation range, lying face down. Learn the full turn with empty hands first, then carry a book flat through it.",
+    steps: [
+      {
+        name: "Angel and Devil",
+        aka: ["Angel & Devil", "Angels and Devils", "Prone Angel and Devil"],
+        how: "Face down, forehead on the floor. Start with the hands crossed on the low back, palms up (the devil). Straighten the arms by the hips, sweep them out to a T with the palms turning down, up into a Y, then bend the elbows and cross the hands over the back of the head, palms up (the angel). Reverse it. Keep the arms just off the floor and watch the hands: they show the turn in the shoulder. 8–10 slow reps, 2–3 times a week.",
+        when: "10 smooth reps where the hands cross at both ends without the forehead or chest lifting.",
+        target: reps(1, 10),
+        weeks: "2–4 weeks",
+      },
+      {
+        name: "Book Mobility",
+        aka: ["Prone Book Mobility", "Book Shoulder Mobility", "Book Scapula Mobility", "Prone Book Pass"],
+        how: "Face down, forehead on a book, a paperback flat under each palm: one overhead, one beside the hip. Lift the elbows and carry both books over the shoulder blades on edge, the arms passing in opposite directions, and lay them flat on the far side, palms down. By the hip the elbow points at the ceiling. Go slowly and keep each book against its palm the whole way. 6–10 swaps.",
+      },
+    ],
+  },
 ];
 
 // The goal a movement starts on when it sits on several paths and the general

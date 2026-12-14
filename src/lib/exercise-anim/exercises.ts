@@ -8,7 +8,8 @@ import { MOBILITY } from "./ex-mobility";
 import { OLYMPIC } from "./ex-olympic";
 import { PULL } from "./ex-pull";
 import { PRESS_DRILLS } from "./ex-press";
+import { PRONE_3D } from "./prone3d";
 import { PUSH } from "./ex-push";
 import type { Spec } from "./render";
 
-export const SPECS: Spec[] = [...LEGS, ...PUSH, ...PULL, ...CARDIO, ...OLYMPIC, ...CORE, ...PRESS_DRILLS, ...MOBILITY, ...CLIMB];
+export const SPECS: Spec[] = [...LEGS, ...PUSH, ...PULL, ...CARDIO, ...OLYMPIC, ...CORE, ...PRESS_DRILLS, ...MOBILITY, ...PRONE_3D, ...CLIMB];
