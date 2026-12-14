@@ -1,7 +1,7 @@
 "use client";
 
-// What a board card works, under its set count: the muscles it hits most in
-// one line, opening into the full breakdown — sets and exercises per muscle,
+// What a board card works, under its set count: every muscle it hits, with its
+// sets, opening into the full breakdown — sets and exercises per muscle,
 // movement patterns, rep ranges, and the notes worth a second look.
 //
 // Open or closed is one switch for the whole board, kept per device: the
@@ -34,9 +34,9 @@ const ZONE_FILL: Record<ZoneKey, string> = {
   open: "bg-ink-soft/25",
 };
 
-// The muscles the summary line names before it stops.
-const SUMMARY_MUSCLES = 4;
-
+// Every muscle the workout reaches, with its sets, so the line never stops
+// short: the ones an exercise works most first, then the ones that only
+// assist, marked apart because their number counts something else.
 export function BoardStatsSummary({
   stats,
   open,
@@ -46,10 +46,11 @@ export function BoardStatsSummary({
   open: boolean;
   onToggle: () => void;
 }) {
-  const top = stats.muscles.filter((m) => m.sets > 0).slice(0, SUMMARY_MUSCLES);
-  const stretchOnly = top.length === 0;
-  const names = stretchOnly ? stats.stretched.slice(0, SUMMARY_MUSCLES) : [];
-  if (top.length === 0 && names.length === 0) return null;
+  const worked = stats.muscles.filter((m) => m.sets > 0);
+  const assisting = stats.muscles.filter((m) => m.sets === 0 && m.assistSets > 0);
+  const stretchOnly = worked.length === 0 && assisting.length === 0;
+  const names = stretchOnly ? stats.stretched : [];
+  if (stretchOnly && names.length === 0) return null;
 
   return (
     <button
@@ -70,12 +71,24 @@ export function BoardStatsSummary({
             ))}
           </>
         ) : (
-          top.map((m) => (
-            <span key={m.muscle} className="whitespace-nowrap">
-              <span className="text-ink">{m.label}</span>{" "}
-              <span className="metric">{m.sets}</span>
-            </span>
-          ))
+          <>
+            {worked.map((m) => (
+              <span key={m.muscle} className="whitespace-nowrap">
+                <span className="text-ink">{m.label}</span>{" "}
+                <span className="metric">{m.sets}</span>
+              </span>
+            ))}
+            {assisting.length ? (
+              <span className="eyebrow self-center" title="Sets of the exercises these only help in">
+                Assisting
+              </span>
+            ) : null}
+            {assisting.map((m) => (
+              <span key={m.muscle} className="whitespace-nowrap">
+                {m.label} <span className="metric">{m.assistSets}</span>
+              </span>
+            ))}
+          </>
         )}
       </span>
       <span className="shrink-0 text-ink-soft">
