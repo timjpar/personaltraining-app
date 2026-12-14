@@ -9,6 +9,8 @@
 
 import { add, clamp01, gripPoint, joints, LEN, rot, v, type V } from "./rig";
 import { SPECS } from "./exercises";
+import { proneModelJson } from "./prone3d";
+import type { SolidModel } from "./solid";
 import { animationSlug } from "./slug";
 import { STAGES, type Model, type ModelFrame, type ModelPoint } from "./three-d";
 
@@ -90,9 +92,10 @@ function twistAt(torso: number): number {
   return Math.PI;
 }
 
-export function model3d(slug: string): Model | null {
+export function model3d(slug: string): Model | SolidModel | null {
   const stage = STAGES[slug];
   if (!stage) return null;
+  if (stage.kind === "prone") return proneModelJson(slug);
   const spec = SPECS.find((s) => animationSlug(s.name) === slug);
   if (!spec) return null;
   const oneArm = Boolean(stage.oneArm);

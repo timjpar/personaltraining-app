@@ -387,6 +387,8 @@ const WARMUP_AND_MOBILITY: PresetCategory[] = [
       "Prone Y Raise",
       "Bench Prone Y Raise",
       "Prone Overhead Plate Lift",
+      "Angel and Devil",
+      "Book Mobility",
       "Arm Circles",
       "Shoulder CARs",
       "Plate Halo",

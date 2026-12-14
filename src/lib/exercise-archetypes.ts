@@ -196,6 +196,7 @@ const RULES: Rule[] = [
       "supraspinatus", "full can raise", "elbow sweep",
       "piked tke", "saq", "straddle leg lift",
       "roller hurdle", "hip hurdle", "overhead reach", "overhead plate reach",
+      "angel and devil", "angels and devils",
     ],
   },
 ];

@@ -66,6 +66,9 @@ export type Spec = {
   // whenever the movement reaches the ground.
   backdrop?: string;
   floor?: boolean;
+  // Painted some other way than from the flat rig: a movement built in 3D
+  // (prone3d.ts) draws its own SVG from that model.
+  svg?: (opts: { freezeAt?: number }) => string;
 };
 
 // One drawn body part in one frame.
@@ -263,6 +266,7 @@ function unwrap(prev: number | undefined, a: number) {
 }
 
 export function renderSvg(spec: Spec, opts: { freezeAt?: number } = {}): string {
+  if (spec.svg) return spec.svg(opts);
   const n = spec.samples ?? (spec.mode === "alternate" ? 8 : 16);
   const primary = new Set(spec.primary);
   const secondary = new Set(spec.secondary ?? []);

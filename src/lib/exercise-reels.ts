@@ -102,6 +102,8 @@ const REELS: { id: string; names: string[] }[] = [
     ],
   },
   { id: "DUrP-HOEgeZ", names: ["Kettlebell Archer Swing"] },
+  // Shoulder-blade mobility: the prone book drill, then its on-ramp.
+  { id: "DYoDNjBNGQD", names: ["Book Mobility", "Angel and Devil"] },
   {
     id: "DUoSpOtiRuS",
     names: ["Feet-on-Wall Overhead Plate Reach", "Feet-on-Wall Overhead Reach over Foam Roller"],

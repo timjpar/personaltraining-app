@@ -10,9 +10,11 @@
 // names each phase correctly.
 
 import { ANIMATION_ALIASES } from "./index";
+import type { Camera } from "./solid";
 import { animationSlug } from "./slug";
 
-export type ThreeDStage = {
+export type BarStage = {
+  kind?: "bar";
   // The bar, in drawing units (x forward, y down, the floor at 0).
   bar: { x: number; y: number };
   // One hand on the bar; the far arm swings free, out to the side.
@@ -20,6 +22,17 @@ export type ThreeDStage = {
   // Read in order: the first whose `below` is above the trunk angle names it.
   phases: { below: number; label: string }[];
 };
+
+// Face down on the floor, built as solid shapes with full hands (solid.ts).
+// The phases are named by how far through the move a frame is, 0..1, and
+// the camera is where both the view and the animated drawing start.
+export type ProneStage = {
+  kind: "prone";
+  camera: Camera;
+  phases: { below: number; label: string }[];
+};
+
+export type ThreeDStage = BarStage | ProneStage;
 
 const PULLOVER_PHASES: ThreeDStage["phases"] = [
   { below: 20, label: "Hang from the bar" },
@@ -36,6 +49,31 @@ export const STAGES: Record<string, ThreeDStage> = {
   "bar-pullover": { bar: SIDE_BAR, phases: PULLOVER_PHASES },
   "one-arm-pullover": { bar: SIDE_BAR, oneArm: true, phases: PULLOVER_PHASES },
   "one-arm-pullover-negative": { bar: SIDE_BAR, oneArm: true, phases: PULLOVER_PHASES },
+  // Reel DYoDNjBNGQD. Seen from behind the feet and above, as the reel films
+  // it; the hands are the point, so the palms are yellow.
+  "angel-and-devil": {
+    kind: "prone",
+    camera: { yaw: 90, pitch: 62 },
+    phases: [
+      { below: 0.1, label: "Devil: hands crossed on the low back, palms up" },
+      { below: 0.3, label: "Arms long by the hips, palms still up" },
+      { below: 0.52, label: "Sweep out to a T, palms turn down" },
+      { below: 0.78, label: "Up into a Y, palms turn toward the feet" },
+      { below: 0.93, label: "Elbows bend, forearms up beside the head" },
+      { below: Infinity, label: "Angel: hands crossed over the head, palms up" },
+    ],
+  },
+  "book-mobility": {
+    kind: "prone",
+    camera: { yaw: 135, pitch: 55 },
+    phases: [
+      { below: 0.1, label: "Left book overhead, right book by the hip, palms down" },
+      { below: 0.38, label: "Elbows lift, the books come up on edge" },
+      { below: 0.62, label: "The books pass over the shoulder blades" },
+      { below: 0.9, label: "Down to the floor on the far side" },
+      { below: Infinity, label: "Swapped: left book by the hip, right overhead, palms down" },
+    ],
+  },
 };
 
 // Bump when the 3D frames change, as ANIMATION_VERSION is for the drawings.
