@@ -34,6 +34,10 @@ export const CLIMBING_GROUPS: ClimbingGroup[] = [
         note: "Two hands on a jug or 20mm edge. 3 × 10–30s, shoulders engaged, elbows soft.",
       },
       {
+        name: "Towel Dead Hang",
+        note: "Two towels over the bar, a fist round both halves of each, palms facing. 3 × 10–30s. The fabric gives the fingers nothing to hook, so the whole hand has to crush.",
+      },
+      {
         name: "Hangboard Max Hangs",
         note: "10s at a load you could hold ~13s. 4–5 sets, 3 min rest. Strength, not fatigue.",
       },
@@ -107,6 +111,10 @@ export const CLIMBING_GROUPS: ClimbingGroup[] = [
       {
         name: "Weighted Pull-Up",
         note: "5 × 3–5 at a weight that makes the last rep slow. The base for everything below.",
+      },
+      {
+        name: "Towel Pull-Up",
+        note: "Two towels over the bar, palms facing, fists at chin height at the top. 3 × 3–6. The grip has to last the whole rep; stop when the hands slip before the back is done.",
       },
       {
         name: "Offset Pull-Up",

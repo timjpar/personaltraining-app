@@ -20,6 +20,7 @@ import {
   kf,
   LEN,
   lerp,
+  lerpV,
   limb,
   line,
   mirror,
@@ -322,6 +323,107 @@ function hang(o: {
     },
   };
 }
+
+// --- Towels ------------------------------------------------------------------------
+
+// Two hand towels thrown over the bar a little wider than the shoulders, each
+// fist closed round both halves of one, a hand's width below the bar. The grip
+// is neutral (palms facing) and the fabric gives the fingers nothing to hook,
+// so the whole hand has to crush to hold on. Seen from behind: each towel
+// folds over the bar (its near half hangs between the bar and the camera, so
+// it is drawn over the bar), narrows into the fist, and its two ends hang out
+// of the bottom of the fist on the inside of the forearm, where the palm is.
+const TOWEL_BAR = -246;
+const TOWEL_X = 22;
+const TOWEL_DROP = 25; // bar to the middle of the fist
+const TOWEL_GRIP_Y = TOWEL_BAR + TOWEL_DROP;
+const TOWEL_REACH = LEN.upperArm + LEN.forearm + LEN.grip;
+// Shoulders under the fists with the arms straight.
+const TOWEL_HANG_Y = TOWEL_GRIP_Y + Math.sqrt(TOWEL_REACH ** 2 - (TOWEL_X - 19) ** 2) - 0.2;
+
+function towels(): Drawing {
+  const quad = (t: V, tw: number, b: V, bw: number) =>
+    `M${n1(t.x - tw / 2)} ${n1(t.y)}L${n1(t.x + tw / 2)} ${n1(t.y)}L${n1(b.x + bw / 2)} ${n1(b.y)}L${n1(b.x - bw / 2)} ${n1(b.y)}Z`;
+  const one = (s: 1 | -1) => {
+    const x = s * TOWEL_X;
+    const B = TOWEL_BAR;
+    const G = TOWEL_GRIP_Y;
+    // The ends hang straight down, peeking out from behind the forearm: the
+    // far one a little longer and further in.
+    const end = (dx: number, len: number) => {
+      const t = v(x - s * (dx - 1.4), G + 3);
+      const b = v(x - s * dx, G + len);
+      const stripe = (k: number) => lerpV(t, b, k);
+      return (
+        `<path class="towel" d="${quad(t, 4.4, b, 5.8)}"/>` +
+        `<path fill="#e3ebf4" d="${quad(stripe(0.78), 5.5, stripe(0.86), 5.6)}"/>`
+      );
+    };
+    return (
+      end(4.8, 21) +
+      end(3.4, 19) +
+      `<path class="towel" d="M${n1(x - 3.6)} ${B + 1}C${n1(x - 3.6)} ${B - 3.6} ${n1(x + 3.6)} ${B - 3.6} ${n1(x + 3.6)} ${B + 1}L${n1(x + 2.4)} ${G - 2.5}L${n1(x - 2.4)} ${G - 2.5}Z"/>` +
+      `<path d="M${n1(x + 0.9 * s)} ${B + 1}L${n1(x + 0.5 * s)} ${G - 3}M${n1(x - 1.4 * s)} ${B + 3}L${n1(x - 0.9 * s)} ${G - 4}" stroke="#2f5f94" stroke-width=".5" fill="none"/>`
+    );
+  };
+  return {
+    svg: `<style>.towel{fill:#4f86c6;stroke:#2f5f94;stroke-width:.6;stroke-linejoin:round}</style>${one(1)}${one(-1)}`,
+    box: [-TOWEL_X - 4, TOWEL_BAR - 4, TOWEL_X + 4, TOWEL_GRIP_Y + 21],
+  };
+}
+
+// Shoulders at `shoulderY`, both fists on their towels. `ku`/`kl` foreshorten
+// the arm as the elbows come forward on the neutral grip, so from behind they
+// drop under the shoulders instead of flaring out as on a bar.
+function towelPose(shoulderY: number, shrug: number, ku = 1, kl = 1): Pose {
+  const lumbar = v(0, shoulderY + 38 + shrug);
+  const hip = v(0, lumbar.y + 11);
+  const { upper, lower } = ik2(v(19, shoulderY), v(TOWEL_X, TOWEL_GRIP_Y), LEN.upperArm * ku, LEN.forearm * kl + LEN.grip, -1);
+  const arm = { upper, lower, end: lower, ku, kl };
+  return { ...STAND, hip, shrug, armN: arm, armF: mirror(arm) };
+}
+
+const towelScene: Spec["scene"] = [
+  { draw: pullUpBarAcross(TOWEL_BAR), layer: "back" },
+  { draw: towels(), layer: "back" },
+];
+
+const towelDeadHang: Spec = {
+  name: "Towel Dead Hang",
+  aka: ["Towel Hang", "Towel Grip Hang", "Towel Grip Dead Hang", "Dead Hang on Towels"],
+  view: "back",
+  mode: "loop",
+  seconds: 5,
+  samples: 24,
+  hands: { N: "fist" },
+  primary: ["forearms"],
+  secondary: ["lats", "upper_back", "traps"],
+  still: 0.25,
+  scene: towelScene,
+  motion: (p) => {
+    const breath = (1 - Math.cos(2 * Math.PI * p)) / 2;
+    const leg = limb(2, 6, 0);
+    return { pose: { ...towelPose(TOWEL_HANG_Y - breath * 1.2, 3 - breath), legN: leg, legF: mirror(leg) } };
+  },
+};
+
+const towelPullUp: Spec = {
+  name: "Towel Pull-Up",
+  aka: ["Towel Pullup", "Towel Grip Pull-Up"],
+  view: "back",
+  mode: "alternate",
+  seconds: 3.4,
+  hands: { N: "fist" },
+  primary: ["lats", "forearms"],
+  secondary: ["biceps", "upper_back", "delts_rear"],
+  still: 0.7,
+  scene: towelScene,
+  motion: (p) => {
+    const pose = towelPose(lerp(TOWEL_HANG_Y, TOWEL_GRIP_Y + 16, p), lerp(4, -2.5, p), lerp(1, 0.64, p), lerp(1, 0.88, p));
+    const leg = { upper: lerp(1, 3, p), lower: lerp(-1, -4, p), end: 0 };
+    return { pose: { ...pose, legN: leg, legF: mirror(leg) } };
+  },
+};
 
 // The assisted hang without the help: one arm, shoulder set, the free arm
 // loose at the side.
@@ -905,6 +1007,8 @@ export const CLIMB: Spec[] = [
   limitBouldering,
   hang({ name: "Dead Hang", bar: true, primary: ["forearms"], secondary: ["lats", "upper_back", "traps"] }),
   hang({ name: "Belt-Weighted Dead Hang", aka: ["Weighted Dead Hang", "Weighted Hang"], bar: true, belt: true, primary: ["forearms"], secondary: ["lats", "upper_back", "traps"] }),
+  towelDeadHang,
+  towelPullUp,
   hang({ name: "Hangboard Max Hangs", aka: ["Max Hangs"], weight: true }),
   hang({ name: "Hangboard Repeaters", aka: ["Repeaters"], repeaters: true }),
   hang({ name: "Half-Crimp Hang", aka: ["Half Crimp Hang"] }),

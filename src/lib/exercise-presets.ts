@@ -138,6 +138,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
       "Pull-Up",
       "Chin-Up",
       "Neutral-Grip Pull-Up",
+      "Towel Pull-Up",
       "Negative Pull-Up",
       "Chest-to-Bar Pull-Up",
       "Explosive Pull-Up",
