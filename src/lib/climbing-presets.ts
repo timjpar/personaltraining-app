@@ -66,8 +66,8 @@ export const CLIMBING_GROUPS: ClimbingGroup[] = [
         note: "5 × 8s per hand, adding weight weekly. Thumb strength no hangboard trains.",
       },
       {
-        name: "Grip Trainer Lift",
-        note: "Plates on the pin, one fist round the foam. Squat down beside it, stand tall with the arm straight and hold. 3–5 × 10–20s per hand, adding plates. The full-hand partner to the pinch block.",
+        name: "Grip Trainer Squeeze",
+        note: "Frame on a bench, palm on the foam, fingers hooked under the crossbar. Squeeze the bars together so the plates rise, hold 2s, lower slowly. 3 × 8–12 per hand, adding plates. The full-hand partner to the pinch block.",
       },
       {
         name: "One-Arm Assisted Hang",
