@@ -9,7 +9,13 @@ import {
   exerciseRowsFrom,
   parseAssignedSlot,
 } from "@/lib/workout-form";
-import { parseDateInput } from "@/lib/format";
+import { formatDate, parseDateInput, toDateInput } from "@/lib/format";
+import { workoutDay } from "@/lib/library-view";
+import {
+  scheduleEnd,
+  toScheduleWeeks,
+  weekdayDates,
+} from "@/lib/week-schedule";
 import {
   recordExerciseNamesSafely,
   saveExerciseMediaSafely,
@@ -171,6 +177,127 @@ export async function assignTemplate(
 
   return {
     ok: `Assigned “${template.title}” to ${assigneePhrase(targets, trainer.id)}.`,
+  };
+}
+
+// Enough to cover a full 12-week run of a busy week for a few people at once,
+// and a ceiling on one request's transaction. Past it the form says to split
+// the run rather than leaving a coach waiting on a write that may time out.
+const MAX_SCHEDULED_SESSIONS = 500;
+
+// Put the library's week on the calendar: every ticked workout whose title
+// starts with a day lands on that weekday, once a week, for the weeks picked.
+// See src/lib/week-schedule.ts for how the dates fall.
+//
+// The weekday is read from the title here, on the server, never posted by the
+// form. A workout renamed to another day while the page was open goes where
+// its title now says, and one whose day was taken off is left out.
+export async function scheduleLibraryWeek(
+  _prev: AssignState,
+  formData: FormData,
+): Promise<AssignState> {
+  const trainer = await requireTrainer();
+
+  const ids = formData.getAll("templateId").map(String).filter(Boolean);
+  if (ids.length === 0) return { error: "Tick at least one workout." };
+
+  const { targets, error } = await resolveAssignees(trainer, formData);
+  if (error || !targets) return { error: error ?? "Something went wrong." };
+
+  const start = parseDateInput(formData.get("date"));
+  if (!start) return { error: "Pick a valid start date." };
+
+  const weeks = toScheduleWeeks(formData.get("weeks"));
+  if (weeks == null) return { error: "Pick how many weeks to schedule." };
+
+  const templates = await prisma.workoutTemplate.findMany({
+    where: { id: { in: ids }, trainerId: trainer.id },
+    include: { exercises: { orderBy: { order: "asc" } } },
+  });
+  const week = templates.flatMap((template) => {
+    const day = workoutDay(template.title);
+    return day == null ? [] : [{ template, day }];
+  });
+  if (week.length === 0) {
+    return { error: "None of those workouts has a day in its title any more." };
+  }
+
+  const plan = week
+    .flatMap(({ template, day }) =>
+      weekdayDates(start, day, weeks).map((date) => ({ template, date })),
+    )
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+  // Running this again over weeks it already filled must not put every
+  // session on the calendar twice. A session counts as already there when the
+  // same person has one with the same title on the same day, logged or not;
+  // whatever else is on that day is left alone.
+  const existing = await prisma.workout.findMany({
+    where: {
+      trainerId: trainer.id,
+      clientId: { in: targets.map((t) => t.id) },
+      scheduledDate: { gte: start, lt: scheduleEnd(start, weeks) },
+    },
+    select: { clientId: true, title: true, scheduledDate: true },
+  });
+  const key = (clientId: string, title: string, date: Date) =>
+    `${clientId}\n${toDateInput(date)}\n${title}`;
+  const already = new Set(
+    existing.map((w) => key(w.clientId, w.title, w.scheduledDate)),
+  );
+
+  const slot = parseAssignedSlot(formData);
+  const writes = targets.flatMap((t) =>
+    plan
+      .filter(({ template, date }) => !already.has(key(t.id, template.title, date)))
+      .map(({ template, date }) => ({ clientId: t.id, template, date })),
+  );
+  const skipped = targets.length * plan.length - writes.length;
+  const skippedNote =
+    skipped === 0
+      ? ""
+      : ` ${skipped} ${skipped === 1 ? "was" : "were"} already on the calendar and left as ${skipped === 1 ? "it was" : "they were"}.`;
+
+  if (writes.length === 0) {
+    return {
+      ok: `Nothing new to add: all ${skipped} of those sessions are already on the calendar.`,
+    };
+  }
+  if (writes.length > MAX_SCHEDULED_SESSIONS) {
+    return {
+      error: `That's ${writes.length} sessions in one go. Schedule fewer weeks or fewer people at a time (${MAX_SCHEDULED_SESSIONS} at most).`,
+    };
+  }
+
+  await prisma.$transaction(
+    writes.map(({ clientId, template, date }) =>
+      prisma.workout.create({
+        data: {
+          title: template.title,
+          notes: template.notes,
+          discipline: template.discipline,
+          scheduledDate: date,
+          // One time, length and attendance for the whole run, as with a
+          // program: see assignProgram in (trainer)/programs/actions.ts.
+          ...slot,
+          status: "ASSIGNED",
+          clientId,
+          trainerId: trainer.id,
+          exercises: { create: exerciseRowsFrom(template.exercises) },
+        },
+      }),
+    ),
+  );
+
+  revalidateAssignedWorkouts(trainer.id, targets);
+
+  const first = writes.reduce((a, w) => (w.date < a ? w.date : a), writes[0].date);
+  const last = writes.reduce((a, w) => (w.date > a ? w.date : a), writes[0].date);
+  return {
+    ok: `Scheduled ${writes.length} session${writes.length === 1 ? "" : "s"} for ${assigneePhrase(
+      targets,
+      trainer.id,
+    )}, ${formatDate(first)} to ${formatDate(last)}.${skippedNote}`,
   };
 }
 

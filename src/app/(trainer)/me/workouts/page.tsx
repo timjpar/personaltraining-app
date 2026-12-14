@@ -55,9 +55,14 @@ export default async function MyWorkoutsPage() {
           eyebrow="Your training"
           title="Sessions"
           action={
-            <ButtonLink href="/me/workouts/new" size="sm">
-              New session
-            </ButtonLink>
+            <div className="flex flex-wrap items-center gap-2">
+              <ButtonLink href="/library/schedule" size="sm" variant="outline">
+                Schedule your week
+              </ButtonLink>
+              <ButtonLink href="/me/workouts/new" size="sm">
+                New session
+              </ButtonLink>
+            </div>
           }
         >
           What you&rsquo;ve programmed for yourself, and what you&rsquo;ve
