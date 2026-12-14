@@ -7,7 +7,7 @@
 // arrives exactly where the reach ends, and one loop moves the wall by exactly
 // one repeat of its pattern.
 
-import { box, plateFace, pullUpBar, pullUpBarAcross } from "./equipment";
+import { box, kettlebell, plateFace, pullUpBar, pullUpBarAcross } from "./equipment";
 import {
   add,
   at,
@@ -627,6 +627,84 @@ const wristRoller: Spec = {
   },
 };
 
+// The padded thick-bar roller (a FitBeast-style forearm trainer, from a
+// product photo): a fat foam bar with two plastic discs at its middle, a
+// webbing strap wound between them, and a D-handle at the strap's end with a
+// kettlebell clipped on. Elbows tucked at the sides, forearms level, overhand.
+// Seen from the side the bar is end-on; the strap leaves it on the far side,
+// so winding up turns the top of the bar back toward the body (knuckles up,
+// the wrist extensors), the hands taking turns while the other holds. The
+// mark on the end cap shows the bar turning.
+const TG_BAR = 4.2; // foam radius
+const TG_DISC = 7.6; // the discs either side of the strap
+const TG_CLIP = 8; // D-handle, strap end to where the kettlebell hangs
+const TG_TURNS = 4; // wrist turns per hand on the way up
+const thickGripWristRoller: Spec = {
+  name: "Thick-Grip Wrist Roller",
+  aka: ["Elbows-In Wrist Roller", "Bent-Arm Wrist Roller", "Kettlebell Wrist Roller", "Padded Wrist Roller"],
+  mode: "alternate",
+  seconds: 5,
+  samples: 24,
+  hands: { N: "fist" },
+  primary: ["forearms"],
+  secondary: ["biceps"],
+  still: 0.5,
+  props: [
+    { id: "strap", draw: { svg: `<path d="M0 0H1" fill="none" stroke="#1f2423" stroke-width="2.4" style="vector-effect:non-scaling-stroke"/>`, box: [0, -1.2, 1, 1.2] }, layer: "mid" },
+    {
+      id: "load",
+      draw: {
+        svg:
+          // The D-handle: sewn into the strap along its top, narrowing to
+          // the rounded point the kettlebell's handle hangs from.
+          `<path d="M-3.2 .2H3.2L.9 ${TG_CLIP - 1.4}Q0 ${TG_CLIP} -.9 ${TG_CLIP - 1.4}Z" fill="none" stroke="#1f2423" stroke-width="1.5" stroke-linejoin="round"/>` +
+          `<g transform="translate(0 ${TG_CLIP + 5.4})">${kettlebell().svg}</g>`,
+        box: [-8.2, -1, 8.2, TG_CLIP + 5.4 + 17.2],
+      },
+      layer: "mid",
+    },
+    {
+      id: "disc",
+      draw: { svg: `<circle r="${TG_DISC}" fill="#262b2a" stroke="#4d5654" stroke-width=".8"/>`, box: [-TG_DISC, -TG_DISC, TG_DISC, TG_DISC] },
+      layer: "mid",
+    },
+    {
+      id: "bar",
+      draw: {
+        svg:
+          `<circle r="${TG_BAR}" fill="#323937" stroke="#151918" stroke-width=".8"/>` +
+          `<circle r="${n1(TG_BAR * 0.62)}" fill="none" stroke="#5a6461" stroke-width=".5"/>` +
+          `<path d="M0 -.9V${n1(-TG_BAR + 0.7)}" stroke="#c9d1ce" stroke-width=".9" stroke-linecap="round"/>`,
+        box: [-TG_BAR, -TG_BAR, TG_BAR, TG_BAR],
+      },
+      layer: "front",
+    },
+  ],
+  motion: (p) => {
+    let pose = stand(-94.4, { torso: -2 });
+    // Each wrist rolls the bar its way while the other holds, then they swap.
+    const roll = Math.sin(p * Math.PI * 2 * TG_TURNS) * 22;
+    pose = { ...pose, armN: limb(6, 92, 92 + roll), armF: limb(6, 92, 92 - roll) };
+    const g = grips(pose).N;
+    // The strap's end: the kettlebell starts just off the floor and climbs
+    // until the D-handle meets the discs.
+    const low = -(TG_CLIP + 5.4 + 17.2) - 2;
+    const high = g.y + TG_DISC + 1;
+    const end = v(g.x + TG_BAR, lerp(low, high, p));
+    // Wound strap turns the bar by its length over the radius.
+    const turned = ((end.y - low) / TG_BAR) * (180 / Math.PI);
+    return {
+      pose,
+      props: {
+        strap: line(v(g.x + TG_BAR, g.y), end),
+        load: at(end),
+        disc: at(g),
+        bar: { at: g, angle: turned },
+      },
+    };
+  },
+};
+
 // Reel Dd6LG7mTsHN: a tennis ball in one fist, squeezed hard and let go. The
 // elbow is bent at the side so the forearm and ball point at the viewer's
 // right; the ball flattens across the palm on each squeeze.
@@ -737,6 +815,7 @@ export const CLIMB: Spec[] = [
   feetOnHangRamp,
   pinchBlockLift,
   wristRoller,
+  thickGripWristRoller,
   tennisBallSqueeze,
   riceBucket,
   offsetPullUp,
