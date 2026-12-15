@@ -55,6 +55,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
       "Seated Good Morning",
       "Barbell Floor Back Extension",
       "Barbell Curl",
+      "Preacher Curl",
       "Barbell Lunge",
       "Barbell Split Squat",
     ],
@@ -100,6 +101,7 @@ const STRENGTH_AND_CONDITIONING: PresetCategory[] = [
     discipline: DISCIPLINES.STRENGTH,
     exercises: [
       "Lat Pulldown",
+      "Behind-the-Neck Lat Pulldown",
       "Neutral-Grip Pulldown",
       "Seated Cable Row",
       "Straight-Arm Pulldown",

@@ -592,6 +592,44 @@ const latPulldown: Spec = {
   },
 };
 
+// Behind-the-neck pulldown, from behind: a wider grip than the lat pulldown,
+// trunk upright, and the bar comes down behind the head to the top of the
+// traps instead of in front of the face to the chest. Seen from behind, the
+// bar passes in front of the head, so it draws on top of the body.
+const behindNeckPulldown: Spec = {
+  name: "Behind-the-Neck Lat Pulldown",
+  aka: [
+    "Behind-the-Neck Pulldown",
+    "Behind-the-Head Lat Pulldown",
+    "Lat Pulldown Behind the Head",
+    "Lat Pulldown Behind the Neck",
+  ],
+  view: "back",
+  mode: "alternate",
+  seconds: 3,
+  hands: { N: "fist" },
+  primary: ["lats", "upper_back"],
+  secondary: ["delts_rear", "biceps", "traps"],
+  still: 0.85,
+  scene: latPulldown.scene,
+  props: [
+    { id: "c", draw: cable(), layer: "back" },
+    { id: "bar", draw: pulldownBar(50), layer: "front" },
+  ],
+  motion: (p) => {
+    let pose = base(v(0, -68));
+    const thigh = { ...limb(178, 0, 0), ku: 0.32 };
+    pose = { ...pose, legN: thigh, legF: mirror(thigh) };
+    const s = shoulders(pose, "back");
+    const barY = lerp(s.N.y - 60, s.N.y - 9, p);
+    const gx = lerp(42, 40, p);
+    const { upper, lower } = ik2(s.N, v(gx, barY), LEN.upperArm, LEN.forearm + LEN.grip, -1);
+    const arm = { upper, lower, end: lower };
+    pose = { ...pose, armN: arm, armF: mirror(arm) };
+    return { pose, props: { bar: at(v(0, barY)), c: line(v(0, -226), v(0, barY)) } };
+  },
+};
+
 const HIGH = v(70, -212);
 
 const neutralPulldown: Spec = {
@@ -755,6 +793,67 @@ const alternatingProneDumbbellPullUp = pronePull({
 });
 
 // --- Arms -------------------------------------------------------------------------
+
+// Preacher curl, seated at the bench: the backs of the upper arms lie along a
+// pad sloping down and away at about 45°, armpits over its top edge, so the
+// upper arm stays put and only the forearm moves. The bar starts with the
+// elbows nearly straight along the pad and curls until the forearms stand
+// about upright; the pad takes the swing out of the top.
+const PREACHER_UPPER = 42;
+const preacherPose = (p: number): Pose => {
+  const pose = seated(-50, 30, { torso: -12, pelvis: -8, head: -14 });
+  const fore = PREACHER_UPPER + lerp(14, 128, p);
+  const arm = limb(PREACHER_UPPER, fore, fore);
+  return { ...pose, armN: arm, armF: { ...arm } };
+};
+const PREACHER_PAD = (() => {
+  const j = joints(preacherPose(0));
+  // The pad's top surface runs under the back of the upper arm, from just
+  // below the armpit to past the elbow; its centre line sits under that.
+  const under = rot(v(-10, 0), PREACHER_UPPER);
+  return { top: add(add(j.shoulder, rot(v(0, 2), PREACHER_UPPER)), under), angle: PREACHER_UPPER };
+})();
+const preacherCurl: Spec = {
+  name: "Preacher Curl",
+  aka: [
+    "Barbell Preacher Curl",
+    "EZ-Bar Preacher Curl",
+    "Preacher Bench Curl",
+    "Scott Curl",
+    "Preacher Curls",
+  ],
+  mode: "alternate",
+  seconds: 2.8,
+  hands: { N: "fist" },
+  primary: ["biceps"],
+  secondary: ["forearms"],
+  still: 0.75,
+  scene: [
+    { draw: seat(-14, 14, -50), layer: "back" },
+    {
+      draw: (() => {
+        // The upright from the floor to the underside of the pad.
+        const foot = v(PREACHER_PAD.top.x + 10, 0);
+        const head = add(PREACHER_PAD.top, rot(v(-5, 26), PREACHER_PAD.angle));
+        return {
+          svg: `<path class="frame" d="M${(foot.x - 2.5).toFixed(1)} 0L${(head.x - 2.5).toFixed(1)} ${head.y.toFixed(1)}L${(head.x + 2.5).toFixed(1)} ${head.y.toFixed(1)}L${(foot.x + 2.5).toFixed(1)} 0Z"/><rect class="frame" x="${(foot.x - 14).toFixed(1)}" y="-3" width="28" height="3" rx="1"/>`,
+          box: [foot.x - 14, head.y, foot.x + 14, 0] as [number, number, number, number],
+        };
+      })(),
+      layer: "back",
+    },
+  ],
+  props: [
+    // Between the trunk and the near arm, which lies on it.
+    { id: "pad", draw: { svg: `<rect class="pad" x="-6" y="-2" width="12" height="42" rx="5"/>`, box: [-6, -2, 6, 40] }, layer: "mid" },
+    ...lightBar(),
+  ],
+  motion: (p) => {
+    const pose = preacherPose(p);
+    const g = grips(pose);
+    return { pose, props: { pad: turned(PREACHER_PAD.top, PREACHER_PAD.angle), bar: at(g.N) } };
+  },
+};
 
 function curl(o: {
   name: string;
@@ -1154,6 +1253,7 @@ export const PULL: Spec[] = [
   negative(oneArmPullover, "One-Arm Pullover Negative", ["Negative One-Arm Pullover"]),
   pullUpSide({ name: "Neutral-Grip Pull-Up", primary: ["lats", "biceps"], secondary: ["upper_back", "forearms"] }),
   latPulldown,
+  behindNeckPulldown,
   neutralPulldown,
   straightArmPulldown,
   dumbbellPullover,
@@ -1162,6 +1262,7 @@ export const PULL: Spec[] = [
   curl({ name: "Barbell Curl", load: "barbell", primary: ["biceps"], secondary: ["forearms"] }),
   curl({ name: "Dumbbell Curl", aka: ["Bicep Curl", "Biceps Curl"], load: "dumbbells", primary: ["biceps"], secondary: ["forearms"] }),
   curl({ name: "Hammer Curl", load: "hammer", primary: ["biceps", "forearms"] }),
+  preacherCurl,
   curl({ name: "Incline Curl", aka: ["Incline Dumbbell Curl"], load: "dumbbells", incline: true, primary: ["biceps"], secondary: ["forearms"] }),
   inclineYRaise,
   curl({ name: "Cable Curl", load: "cable", primary: ["biceps"], secondary: ["forearms"] }),
