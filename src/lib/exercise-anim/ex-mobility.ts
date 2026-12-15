@@ -11,6 +11,7 @@ import {
   base,
   both,
   dirAngle,
+  FOOT,
   frontJoints,
   gripArm,
   grips,
@@ -1199,6 +1200,47 @@ const pigeon: Spec = {
   },
 };
 
+// Pigeon on a box with a kettlebell: front shin across the box top with that
+// glute resting on it, back leg reaching long to the floor behind on its
+// toes. Both hands hold the bell by the handle, arms hanging straight, and
+// the chest folds forward over the front shin, so the bell drops past the
+// front of the box to hang below the bent leg; then back up.
+const PIGEON_BOX = -56; // box top
+const PIGEON_HIP = v(0, PIGEON_BOX - 12.5);
+// The back foot on its toes, placed so the back leg is all but straight.
+const PIGEON_REAR_FOOT = -55;
+const PIGEON_REAR = (() => {
+  const reach = (LEN.thigh + LEN.shin) * 0.985;
+  for (let ball = -20; ; ball -= 0.5) {
+    const ankle = sub(v(ball, 0), rot(FOOT.ball, PIGEON_REAR_FOOT));
+    if (Math.hypot(ankle.x - PIGEON_HIP.x, ankle.y - PIGEON_HIP.y) >= reach) return ankle;
+  }
+})();
+const kettlebellPigeon: Spec = {
+  name: "Kettlebell Pigeon Pose",
+  aka: ["Kettlebell + Pigeon Pose", "Kettlebell Pigeon Stretch", "Kettlebell Box Pigeon Pose", "Weighted Pigeon Pose"],
+  mode: "alternate",
+  seconds: 4.4,
+  hands: { N: "fist" },
+  primary: ["glutes"],
+  secondary: ["hip_flexors", "abductors", "lower_back"],
+  still: 1,
+  floor: true,
+  scene: [{ draw: box(-14, 22, PIGEON_BOX), layer: "back" }],
+  props: [{ id: "kb", draw: kettlebell(), layer: "front" }],
+  motion: (p) => {
+    const torso = lerp(-48, -74, p);
+    let pose = base(PIGEON_HIP, { torso, pelvis: lerp(-22, -34, p), head: torso + lerp(30, 34, p) });
+    pose = {
+      ...pose,
+      legN: { ...limb(80, 160, 170), ku: 0.6, kl: 0.4 },
+      legF: plantLeg(PIGEON_HIP, PIGEON_REAR, PIGEON_REAR_FOOT, 1),
+    };
+    pose = { ...pose, armN: limb(0), armF: limb(0) };
+    return { pose, props: { kb: at(grips(pose).N) } };
+  },
+};
+
 const hamstringStretch: Spec = {
   name: "Hamstring Stretch",
   mode: "alternate",
@@ -1708,7 +1750,7 @@ const coldPlunge: Spec = {
 // land on screen and foreshortened to fit.
 const ninetyNinety: Spec = {
   name: "90/90 Hip Switch",
-  aka: ["90/90 Hip Stretch"],
+  aka: ["90/90 Hip Stretch", "90/90 Hip Mobility"],
   view: "front",
   legsInFront: true,
   mode: "alternate",
@@ -2429,6 +2471,7 @@ export const MOBILITY: Spec[] = [
   halfKneel({ name: "Hip Flexor Stretch", aka: ["Half-Kneeling Hip Flexor Stretch"], primary: ["hip_flexors", "quads"], secondary: ["abs"] }),
   halfKneel({ name: "Ankle Rock", aka: ["Ankle Rocks"], ankleRock: true, primary: ["calves"], secondary: ["tibialis"] }),
   pigeon,
+  kettlebellPigeon,
   hamstringStretch,
   seatedForwardFold,
   pikedTke,
